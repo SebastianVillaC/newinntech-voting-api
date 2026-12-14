@@ -20,7 +20,7 @@ Prueba técnica para el cargo de Desarrollador de Software en **New Inntech**.
 ## Requisitos
 
 - Node.js **26**.
-- Docker con Docker Compose.
+- Docker con Docker Compose. PostgreSQL no necesita instalarse: corre en un contenedor expuesto en el puerto **55432** (no el 5432 por defecto, para evitar conflictos con una instalación local).
 
 ## Ejecución local
 
@@ -62,7 +62,7 @@ npm start            # o: npm run dev (se reinicia al guardar cambios)
 | Variable | Descripción | Por defecto en `.env.example` |
 | --- | --- | --- |
 | `PORT` | Puerto HTTP | `3000` |
-| `DATABASE_URL` | Conexión a PostgreSQL | `postgresql://voting:voting@localhost:5432/voting` |
+| `DATABASE_URL` | Conexión a PostgreSQL | `postgresql://voting:voting@localhost:55432/voting` |
 | `JWT_SECRET` | Secreto para firmar los tokens | `cambia-este-secreto` |
 | `JWT_EXPIRES_IN` | Vigencia del token | `1h` |
 | `ADMIN_USERNAME` / `ADMIN_PASSWORD` | Credenciales para obtener el token | `admin` / `admin123` |
