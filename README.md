@@ -19,7 +19,7 @@ Prueba técnica para el cargo de Desarrollador de Software en **New Inntech**.
 
 ## Requisitos
 
-- Node.js **26** (hay `.nvmrc` y `mise.toml` en el repositorio).
+- Node.js **26**.
 - Docker con Docker Compose.
 
 ## Ejecución local
@@ -45,7 +45,7 @@ npm start            # o: npm run dev (se reinicia al guardar cambios)
 ```
 
 - API: http://localhost:3000
-- Documentación Swagger: http://localhost:3000/docs (especificación en `/docs/openapi.json`)
+- Documentación Swagger: http://localhost:3000/docs
 
 ### Scripts
 
