@@ -242,18 +242,11 @@ Los errores de negocio se lanzan como `AppError` y un único middleware arma tod
 
 **¿Por qué no Hexagonal o Clean Architecture?** El dominio es pequeño: tres entidades y pocas reglas. Puertos, adaptadores y casos de uso agregarían mucha estructura sin un beneficio real para este alcance. Si el proyecto creciera, el siguiente paso sería agregar repositorios por módulo para separar los servicios de Prisma.
 
-## Decisiones de diseño
+## Consideraciones
 
-- **Un voto por votante.** Se controla en tres puntos:
-  - el servicio revisa que el votante exista y no haya votado;
-  - `has_voted` se actualiza solo si todavía es `false`, así dos peticiones al mismo tiempo no cuentan dos votos;
-  - `voter_id` es único en la tabla `votes`.
-- **Integridad.** Guardar el voto, marcar `has_voted` y sumar el voto al candidato ocurren en una sola transacción.
-- **Votante y candidato.** El enunciado no dice cómo saber si son la misma persona, así que el candidato tiene un `email` opcional. Si lo tiene, se compara por email; si no, por nombre sin distinguir mayúsculas. La regla funciona en los dos sentidos y responde 409.
-- **Eliminaciones.** No se puede borrar un votante que ya votó ni un candidato con votos, porque cambiaría los resultados. Las llaves foráneas usan `ON DELETE RESTRICT` como respaldo.
-- **Estadísticas.** Los votos se cuentan desde la tabla `votes`. Los porcentajes se redondean a dos decimales, son 0 cuando no hay votos y los candidatos salen ordenados de mayor a menor. Además del total de votantes que votaron, se incluye el porcentaje de participación.
-- **Validación estricta.** No se aceptan campos que no correspondan, por ejemplo `has_voted` o `votes` en el body. Los emails se guardan en minúsculas y los nombres sin espacios de sobra.
-- **REST.** `201` con header `Location` al crear, `204` al eliminar, `404` si no existe, `409` para conflictos y `400` para datos inválidos.
+- Los candidatos pueden registrarse con un email opcional, que se usa para comprobar que no estén inscritos también como votantes. Si un candidato no tiene email, la comparación se hace por nombre.
+- Un votante que ya votó no se puede eliminar, y tampoco un candidato que ya tiene votos, para que los resultados no cambien.
+- Cada voto se guarda en una transacción y `voter_id` es único en la tabla de votos, así un votante no puede votar dos veces aunque envíe varias peticiones al mismo tiempo.
 
 ## Pruebas
 
