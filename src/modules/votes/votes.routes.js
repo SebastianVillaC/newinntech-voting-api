@@ -7,5 +7,6 @@ const router = Router();
 
 router.post('/', validate({ body: castVoteSchema }), controller.cast);
 router.get('/', validate({ query: listVotesQuerySchema }), controller.list);
+router.get('/statistics', controller.statistics);
 
 module.exports = router;

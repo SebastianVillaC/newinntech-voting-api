@@ -13,4 +13,9 @@ const list = async (req, res) => {
   res.json({ data: items.map(toVoteResponse), meta: buildMeta(query, total) });
 };
 
-module.exports = { cast, list };
+const statistics = async (req, res) => {
+  const stats = await votesService.statistics();
+  res.json({ data: stats });
+};
+
+module.exports = { cast, list, statistics };

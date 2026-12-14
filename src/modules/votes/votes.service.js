@@ -61,4 +61,43 @@ const list = async ({ page, limit, candidate_id: candidateId }) => {
   return { items, total };
 };
 
-module.exports = { cast, list };
+const roundPercentage = (part, total) => (total === 0 ? 0 : Math.round((part / total) * 10000) / 100);
+
+/**
+ * Estadísticas de la votación: votos y porcentaje por candidato, y participación.
+ * Los totales por candidato se calculan desde la tabla votes (fuente de verdad).
+ */
+const statistics = async () => {
+  const [candidates, votesByCandidate, totalVoters, votersWhoVoted] = await prisma.$transaction([
+    prisma.candidate.findMany({ select: { id: true, name: true, party: true } }),
+    prisma.vote.groupBy({ by: ['candidateId'], _count: { _all: true }, orderBy: { candidateId: 'asc' } }),
+    prisma.voter.count(),
+    prisma.voter.count({ where: { hasVoted: true } }),
+  ]);
+
+  const countByCandidate = new Map(votesByCandidate.map((row) => [row.candidateId, row._count._all]));
+  const totalVotes = votesByCandidate.reduce((sum, row) => sum + row._count._all, 0);
+
+  const results = candidates
+    .map((candidate) => {
+      const votes = countByCandidate.get(candidate.id) ?? 0;
+      return {
+        candidate_id: candidate.id,
+        name: candidate.name,
+        party: candidate.party,
+        votes,
+        percentage: roundPercentage(votes, totalVotes),
+      };
+    })
+    .sort((a, b) => b.votes - a.votes || a.candidate_id - b.candidate_id);
+
+  return {
+    total_votes: totalVotes,
+    total_voters: totalVoters,
+    voters_who_voted: votersWhoVoted,
+    participation_percentage: roundPercentage(votersWhoVoted, totalVoters),
+    candidates: results,
+  };
+};
+
+module.exports = { cast, list, statistics };
