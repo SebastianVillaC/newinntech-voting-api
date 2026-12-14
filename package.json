@@ -2,25 +2,28 @@
   "name": "voting-api",
   "version": "1.0.0",
   "description": "API RESTful para gestionar un sistema de votaciones (prueba técnica New Inntech)",
-  "main": "src/server.js",
+  "main": "dist/server.js",
   "type": "commonjs",
   "private": true,
   "engines": {
     "node": ">=26"
   },
   "scripts": {
-    "start": "node src/server.js",
-    "dev": "node --watch src/server.js",
+    "dev": "tsx watch src/server.ts",
+    "build": "tsc -p tsconfig.build.json",
+    "start": "node dist/server.js",
+    "typecheck": "tsc",
+    "test": "vitest run",
     "db:up": "docker compose up -d",
     "db:down": "docker compose down",
     "db:migrate": "prisma migrate deploy",
     "db:seed": "prisma db seed",
-    "test": "jest --runInBand",
     "postinstall": "prisma generate"
   },
   "keywords": [
     "api",
     "rest",
+    "typescript",
     "express",
     "prisma",
     "postgresql",
@@ -39,9 +42,17 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "jest": "^30.5.2",
+    "@types/express": "^5.0.6",
+    "@types/jsonwebtoken": "^9.0.10",
+    "@types/node": "^26.6.12",
+    "@types/pg": "^8.23.1",
+    "@types/supertest": "^7.2.1",
+    "@types/swagger-ui-express": "^4.1.8",
     "prisma": "^7.10.1",
-    "supertest": "^7.3.2"
+    "supertest": "^7.3.2",
+    "tsx": "^4.23.16",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
   },
   "allowScripts": {
     "prisma@7.10.1": true,

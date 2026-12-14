@@ -1,0 +1,453 @@
+openapi: 3.0.3
+info:
+  title: API de Votaciones
+  version: 1.0.0
+  description: |
+    API RESTful para gestionar un sistema de votaciones: votantes, candidatos, votos y estadísticas.
+
+    **Autenticación:** todos los endpoints requieren un JWT, menos `/auth/login` y `/health`.
+    1. Ejecuta `POST /auth/login` con las credenciales del `.env`. Por defecto son `admin` y `admin123`.
+    2. Copia el `access_token` y pégalo en **Authorize**.
+servers:
+  - url: http://localhost:3000
+    description: Local
+tags:
+  - name: Auth
+  - name: Votantes
+  - name: Candidatos
+  - name: Votos
+  - name: Sistema
+security:
+  - bearerAuth: []
+
+paths:
+  /auth/login:
+    post:
+      tags: [Auth]
+      summary: Obtener un token JWT
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LoginRequest' }
+      responses:
+        '200':
+          description: Token generado
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/LoginResponse' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401':
+          description: Credenciales incorrectas
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example: { error: { code: INVALID_CREDENTIALS, message: Usuario o contraseña incorrectos } }
+
+  /voters:
+    post:
+      tags: [Votantes]
+      summary: Registrar un nuevo votante
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/VoterInput' }
+      responses:
+        '201':
+          description: Votante creado
+          headers:
+            Location: { schema: { type: string }, description: URL del recurso creado }
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/Voter' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '409':
+          description: El email ya existe o la persona está registrada como candidato
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              examples:
+                email:
+                  value: { error: { code: EMAIL_ALREADY_REGISTERED, message: Ya existe un votante con ese email } }
+                candidato:
+                  value: { error: { code: VOTER_IS_CANDIDATE, message: Esta persona ya está registrada como candidato } }
+    get:
+      tags: [Votantes]
+      summary: Listar votantes con filtros y paginación
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Limit'
+        - { name: name, in: query, schema: { type: string }, description: Búsqueda parcial, sin distinguir mayúsculas }
+        - { name: email, in: query, schema: { type: string }, description: Contiene }
+        - { name: has_voted, in: query, schema: { type: boolean } }
+      responses:
+        '200':
+          description: Lista paginada de votantes
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/Voter' } }
+                  meta: { $ref: '#/components/schemas/PaginationMeta' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /voters/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      tags: [Votantes]
+      summary: Obtener un votante por ID
+      responses:
+        '200':
+          description: Votante encontrado
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/Voter' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    delete:
+      tags: [Votantes]
+      summary: Eliminar un votante
+      description: No se puede eliminar un votante que ya votó, porque cambiaría los resultados.
+      responses:
+        '204': { description: Votante eliminado }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409':
+          description: El votante ya votó
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example: { error: { code: VOTER_HAS_VOTED, message: No se puede eliminar un votante que ya votó } }
+
+  /candidates:
+    post:
+      tags: [Candidatos]
+      summary: Registrar un nuevo candidato
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CandidateInput' }
+      responses:
+        '201':
+          description: Candidato creado
+          headers:
+            Location: { schema: { type: string }, description: URL del recurso creado }
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/Candidate' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '409':
+          description: El email ya existe o la persona está registrada como votante
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example: { error: { code: CANDIDATE_IS_VOTER, message: Esta persona ya está registrada como votante } }
+    get:
+      tags: [Candidatos]
+      summary: Listar candidatos con filtros y paginación
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Limit'
+        - { name: name, in: query, schema: { type: string }, description: Búsqueda parcial, sin distinguir mayúsculas }
+        - { name: party, in: query, schema: { type: string }, description: Búsqueda parcial, sin distinguir mayúsculas }
+      responses:
+        '200':
+          description: Lista paginada de candidatos
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/Candidate' } }
+                  meta: { $ref: '#/components/schemas/PaginationMeta' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /candidates/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      tags: [Candidatos]
+      summary: Obtener un candidato por ID
+      responses:
+        '200':
+          description: Candidato encontrado
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/Candidate' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    delete:
+      tags: [Candidatos]
+      summary: Eliminar un candidato
+      description: No se puede eliminar un candidato que ya tiene votos.
+      responses:
+        '204': { description: Candidato eliminado }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409':
+          description: El candidato tiene votos
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example: { error: { code: CANDIDATE_HAS_VOTES, message: No se puede eliminar un candidato que ya tiene votos } }
+
+  /votes:
+    post:
+      tags: [Votos]
+      summary: Emitir un voto
+      description: |
+        En una sola transacción registra el voto, marca `has_voted = true` en el votante
+        e incrementa `votes` del candidato.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/VoteInput' }
+      responses:
+        '201':
+          description: Voto registrado
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/Vote' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404':
+          description: Votante o candidato inexistente
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example: { error: { code: CANDIDATE_NOT_FOUND, message: No existe un candidato con id 99 } }
+        '409':
+          description: El votante ya votó
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example: { error: { code: VOTER_ALREADY_VOTED, message: El votante ya emitió su voto } }
+    get:
+      tags: [Votos]
+      summary: Listar los votos emitidos
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Limit'
+        - { name: candidate_id, in: query, schema: { type: integer, minimum: 1 } }
+      responses:
+        '200':
+          description: Lista paginada de votos
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/Vote' } }
+                  meta: { $ref: '#/components/schemas/PaginationMeta' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /votes/statistics:
+    get:
+      tags: [Votos]
+      summary: Estadísticas de la votación
+      description: Total y porcentaje de votos por candidato, ordenados de mayor a menor, y total de votantes que han votado.
+      responses:
+        '200':
+          description: Estadísticas
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/Statistics' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /health:
+    get:
+      tags: [Sistema]
+      summary: Estado del servicio
+      security: []
+      responses:
+        '200': { description: OK }
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  parameters:
+    Id: { name: id, in: path, required: true, schema: { type: integer, minimum: 1 } }
+    Page: { name: page, in: query, schema: { type: integer, minimum: 1, default: 1 } }
+    Limit: { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 10 } }
+
+  responses:
+    ValidationError:
+      description: Datos de entrada inválidos
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example:
+            error:
+              code: VALIDATION_ERROR
+              message: Los datos enviados no son válidos
+              details: [{ field: email, message: El email no es válido }]
+    Unauthorized:
+      description: Falta el token o es inválido
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example: { error: { code: TOKEN_REQUIRED, message: Se requiere un token de acceso } }
+    NotFound:
+      description: Recurso no encontrado
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example: { error: { code: VOTER_NOT_FOUND, message: No existe un votante con id 99 } }
+
+  schemas:
+    LoginRequest:
+      type: object
+      required: [username, password]
+      properties:
+        username: { type: string, example: admin }
+        password: { type: string, example: admin123 }
+    LoginResponse:
+      type: object
+      properties:
+        access_token: { type: string }
+        token_type: { type: string, example: Bearer }
+        expires_in: { type: string, example: 1h }
+
+    VoterInput:
+      type: object
+      additionalProperties: false
+      required: [name, email]
+      properties:
+        name: { type: string, maxLength: 120, example: Ana Pérez }
+        email: { type: string, format: email, example: ana.perez@mail.com }
+    Voter:
+      type: object
+      properties:
+        id: { type: integer, example: 1 }
+        name: { type: string, example: Ana Pérez }
+        email: { type: string, example: ana.perez@mail.com }
+        has_voted: { type: boolean, example: false }
+        created_at: { type: string, format: date-time }
+
+    CandidateInput:
+      type: object
+      additionalProperties: false
+      required: [name]
+      properties:
+        name: { type: string, maxLength: 120, example: Carlos Ruiz }
+        party: { type: string, nullable: true, maxLength: 120, example: Partido Azul }
+        email:
+          type: string
+          format: email
+          nullable: true
+          description: Opcional. Permite verificar que el candidato no esté registrado como votante.
+          example: carlos.ruiz@mail.com
+    Candidate:
+      type: object
+      properties:
+        id: { type: integer, example: 1 }
+        name: { type: string, example: Carlos Ruiz }
+        party: { type: string, nullable: true, example: Partido Azul }
+        email: { type: string, nullable: true, example: carlos.ruiz@mail.com }
+        votes: { type: integer, example: 0 }
+        created_at: { type: string, format: date-time }
+
+    VoteInput:
+      type: object
+      additionalProperties: false
+      required: [voter_id, candidate_id]
+      properties:
+        voter_id: { type: integer, minimum: 1, example: 1 }
+        candidate_id: { type: integer, minimum: 1, example: 1 }
+    Vote:
+      type: object
+      properties:
+        id: { type: integer, example: 1 }
+        voter_id: { type: integer, example: 1 }
+        candidate_id: { type: integer, example: 1 }
+        created_at: { type: string, format: date-time }
+        voter:
+          type: object
+          properties:
+            id: { type: integer }
+            name: { type: string }
+        candidate:
+          type: object
+          properties:
+            id: { type: integer }
+            name: { type: string }
+            party: { type: string, nullable: true }
+
+    Statistics:
+      type: object
+      properties:
+        total_votes: { type: integer, example: 10 }
+        total_voters: { type: integer, example: 12 }
+        voters_who_voted: { type: integer, example: 10 }
+        participation_percentage: { type: number, example: 83.33 }
+        candidates:
+          type: array
+          items:
+            type: object
+            properties:
+              candidate_id: { type: integer, example: 1 }
+              name: { type: string, example: Carlos Ruiz }
+              party: { type: string, nullable: true, example: Partido Azul }
+              votes: { type: integer, example: 5 }
+              percentage: { type: number, example: 50 }
+
+    PaginationMeta:
+      type: object
+      properties:
+        page: { type: integer, example: 1 }
+        limit: { type: integer, example: 10 }
+        total: { type: integer, example: 25 }
+        total_pages: { type: integer, example: 3 }
+
+    Error:
+      type: object
+      properties:
+        error:
+          type: object
+          properties:
+            code: { type: string }
+            message: { type: string }
+            details:
+              type: array
+              items:
+                type: object
+                properties:
+                  field: { type: string }
+                  message: { type: string }
