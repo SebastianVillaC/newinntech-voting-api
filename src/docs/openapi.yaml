@@ -16,6 +16,7 @@ tags:
   - name: Votantes
   - name: Candidatos
   - name: Votos
+  - name: Sistema
 security:
   - bearerAuth: []
 
@@ -288,6 +289,7 @@ paths:
 
   /health:
     get:
+      tags: [Sistema]
       summary: Estado del servicio
       security: []
       responses:

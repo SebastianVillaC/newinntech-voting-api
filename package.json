@@ -15,7 +15,6 @@
     "db:down": "docker compose down",
     "db:migrate": "prisma migrate deploy",
     "db:seed": "prisma db seed",
-    "db:reset": "prisma migrate reset --force",
     "test": "jest --runInBand",
     "postinstall": "prisma generate"
   },
