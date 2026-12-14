@@ -1,0 +1,42 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Voter {
+  id        Int      @id @default(autoincrement())
+  name      String
+  email     String   @unique
+  hasVoted  Boolean  @default(false) @map("has_voted")
+  createdAt DateTime @default(now()) @map("created_at")
+  vote      Vote?
+
+  @@map("voters")
+}
+
+model Candidate {
+  id        Int      @id @default(autoincrement())
+  name      String
+  email     String?  @unique
+  party     String?
+  votes     Int      @default(0)
+  createdAt DateTime @default(now()) @map("created_at")
+  voteList  Vote[]
+
+  @@map("candidates")
+}
+
+model Vote {
+  id          Int       @id @default(autoincrement())
+  voterId     Int       @unique @map("voter_id")
+  candidateId Int       @map("candidate_id")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  voter       Voter     @relation(fields: [voterId], references: [id], onDelete: Restrict)
+  candidate   Candidate @relation(fields: [candidateId], references: [id], onDelete: Restrict)
+
+  @@index([candidateId])
+  @@map("votes")
+}
