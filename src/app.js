@@ -6,6 +6,7 @@ const authRoutes = require('./modules/auth/auth.routes');
 const votersRoutes = require('./modules/voters/voters.routes');
 const candidatesRoutes = require('./modules/candidates/candidates.routes');
 const votesRoutes = require('./modules/votes/votes.routes');
+const swaggerRouter = require('./docs/swagger');
 
 const app = express();
 
@@ -14,6 +15,7 @@ app.use(express.json({ limit: '100kb' }));
 
 // Rutas públicas
 app.get('/health', (req, res) => res.json({ status: 'ok' }));
+app.use('/docs', swaggerRouter);
 app.use('/auth', authRoutes);
 
 // Rutas protegidas con JWT
